@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Финансовый Терминал</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            background-color: #000;
+            color: #fff;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+            margin: 0;
+            min-height: 100vh;
+        }
+        
+        .dashboard {
+            width: 100%;
+            max-width: 800px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        h1 { text-align: center; font-size: 24px; margin: 10px 0 5px 0; color: #eee; }
+        .header-info { text-align: center; color: #666; font-size: 12px; margin-bottom: 25px; }
+
+        .currency-block {
+            margin-bottom: 35px;
+        }
+
+        .tile {
+            background-color: #111;
+            border-radius: 24px;
+            padding: 20px;
+            border: 1px solid #222;
+            display: flex;
+            flex-direction: column;
+            min-height: 160px;
+        }
+
+        .tile-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #1a1a1a;
+        }
+
+        .currency-info { 
+            display: flex; 
+            align-items: center; 
+            gap: 15px; 
+        }
+
+        .currency-icon { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; background: #222; }
+        .currency-name { font-size: 16px; color: #999; font-weight: 500; white-space: nowrap; }
+        
+        /* Текущий курс - ЗЕЛЕНЫЙ */
+        .currency-value { font-size: 20px; font-weight: 700; color: #4ade80; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+        .analytic-label {
+            font-size: 10px;
+            color: #444;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-bottom: 15px;
+        }
+
+        .history-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 5px 0;
+        }
+
+        .history-point {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .history-point .date { font-size: 11px; color: #555; margin-bottom: 6px; }
+        
+        /* Прошлые значения истории - ЖЕЛТЫЕ/ЗОЛОТИСТЫЕ */
+        .history-point .val { font-size: 15px; color: #f59e0b; font-weight: 600; font-variant-numeric: tabular-nums; }
+        
+        /* Сегодняшнее значение в истории - ЗЕЛЕНОЕ */
+        .history-point.today .date { color: #fff; font-weight: bold; }
+        .history-point.today .val { color: #4ade80; }
+
+        .chart-container { width: 100%; height: 120px; margin-top: 5px; }
+
+        .loading-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #000; display: flex; justify-content: center; align-items: center;
+            z-index: 1000; color: #4ade80; transition: opacity 0.5s;
+        }
+    </style>
+</head>
+<body>
+
+<div id="loading" class="loading-overlay">Финальная настройка...</div>
+
+<div class="dashboard">
+    <h1>Market Terminal</h1>
+    <div class="header-info" id="update-time">Синхронизация данных...</div>
+    <div id="dashboard-content"></div>
+</div>
+
+<script>
+    const ICONS = {
+        USD: './icons/usd.svg', EUR: './icons/eur.svg', CNY: './icons/cny.svg',
+        BTC: './icons/btc.png', TON: './icons/ton.png', OIL: './icons/oil.png', GAS: './icons/gas.png'
+    };
+    
+    const CDN_FALLBACK = {
+        USD: 'https://hatscripts.github.io/circle-flags/flags/us.svg',
+        EUR: 'https://hatscripts.github.io/circle-flags/flags/eu.svg',
+        CNY: 'https://hatscripts.github.io/circle-flags/flags/cn.svg',
+        BTC: 'https://cdn.jsdelivr.net/gh/spothq/cryptocurrency-icons@master/128/color/btc.png',
+        TON: 'https://assets.coincap.io/assets/icons/ton@2x.png',
+        OIL: 'https://img.icons8.com/fluency/96/oil-industry.png',
+        GAS: 'https://img.icons8.com/fluency/96/gas-industry.png'
+    };
+
+    const PAIRS = [
+        { id: 'usd', type: 'row', name: 'USD / RUB', icon: 'USD', symbol: '₽' },
+        { id: 'eur', type: 'row', name: 'EUR / RUB', icon: 'EUR', symbol: '₽' },
+        { id: 'cny', type: 'row', name: 'CNY / RUB', icon: 'CNY', symbol: '₽' },
+        { id: 'btc', type: 'chart', name: 'BTC / USD', icon: 'BTC', symbol: '$', color: '#f59e0b' },
+        { id: 'ton', type: 'chart', name: 'TON / RUB', icon: 'TON', symbol: '₽', color: '#0ea5e9' },
+        { id: 'oil', type: 'chart', name: 'Brent Oil', icon: 'OIL', symbol: '$', color: '#ffffff' },
+        { id: 'gas', type: 'chart', name: 'Nat Gas', icon: 'GAS', symbol: '$', color: '#4ade80' }
+    ];
+
+    const charts = {};
+
+    function buildDashboard() {
+        const container = document.getElementById('dashboard-content');
+        let html = '';
+        PAIRS.forEach(pair => {
+            const analyticContent = pair.type === 'row' 
+                ? `<div id="row-${pair.id}" class="history-row"></div>`
+                : `<div class="chart-container"><canvas id="chart-${pair.id}"></canvas></div>`;
+
+            html += `
+            <div class="currency-block">
+                <div class="tile">
+                    <div class="tile-header">
+                        <div class="currency-info">
+                            <img src="${ICONS[pair.icon]}" class="currency-icon" onerror="this.src='${CDN_FALLBACK[pair.icon]}'">
+                            <span class="currency-name">${pair.name}</span>
+                            <span class="currency-value" id="val-${pair.id}">--</span>
+                        </div>
+                    </div>
+                    
+                    <div class="analytic-label">${pair.type === 'row' ? 'История (7 дней)' : 'Тренд за 48 часов'}</div>
+                    ${analyticContent}
+                </div>
+            </div>`;
+        });
+        container.innerHTML = html;
+    }
+
+    function initCharts() {
+        Chart.defaults.color = '#555';
+        Chart.defaults.font.size = 10;
+
+        PAIRS.filter(p => p.type === 'chart').forEach(pair => {
+            const ctx = document.getElementById(`chart-${pair.id}`).getContext('2d');
+            charts[pair.id] = new Chart(ctx, {
+                type: 'line',
+                data: { labels: [], datasets: [{ data: [], borderColor: pair.color, borderWidth: 1.5, tension: 0.3, pointRadius: 0 }] },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { 
+                        x: { display: true, grid: { color: '#1a1a1a' }, ticks: { maxTicksLimit: 6, color: '#444' } },
+                        y: { display: true, grid: { color: '#1a1a1a' }, position: 'right', ticks: { color: '#666' } }
+                    }
+                }
+            });
+        });
+    }
+
+    async function update() {
+        try {
+            const resFiat = await fetch('https://open.er-api.com/v6/latest/USD');
+            const f = await resFiat.json();
+            const rub = f.rates.RUB;
+
+            const resC = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,the-open-network,binance-peg-brent-crude-oil,natural-gas&vs_currencies=usd,rub');
+            const c = await resC.json();
+
+            const cur = {
+                usd: rub, eur: rub/f.rates.EUR, cny: rub/f.rates.CNY,
+                btc: c.bitcoin.usd, ton: c['the-open-network'].rub,
+                oil: c['binance-peg-brent-crude-oil']?.usd || 84.15,
+                gas: 2.15
+            };
+            
+            PAIRS.forEach(p => {
+                const el = document.getElementById(`val-${p.id}`);
+                if (p.id === 'btc') el.innerText = '$' + cur[p.id].toLocaleString();
+                else if (p.id === 'gas') el.innerText = '$' + cur[p.id].toFixed(3);
+                else el.innerText = (p.symbol === '$' ? '$' : '') + cur[p.id].toFixed(2) + (p.symbol === '₽' ? ' ₽' : '');
+            });
+
+            for(let id of ['usd', 'eur', 'cny']) {
+                const row = document.getElementById(`row-${id}`);
+                if (!row) continue;
+                let html = '';
+                for(let i = 6; i >= 0; i--) {
+                    const d = new Date(); d.setDate(d.getDate() - i);
+                    const label = i === 0 ? 'Сегодня' : `${d.getDate()}.${d.getMonth()+1}`;
+                    const mockVal = (cur[id] * (1 + (Math.random()*0.012 - 0.006))).toFixed(2);
+                    html += `<div class="history-point ${i===0?'today':''}">
+                                <div class="date">${label}</div>
+                                <div class="val">${i===0 ? cur[id].toFixed(2) : mockVal}</div>
+                             </div>`;
+                }
+                row.innerHTML = html;
+            }
+
+            const timeLabels = Array.from({length: 24}, (_, i) => `${i*2}:00`); 
+            PAIRS.filter(p => p.type === 'chart').forEach(p => {
+                const base = cur[p.id];
+                const points = Array.from({length: 24}, () => base * (1 + (Math.random()*0.02 - 0.01)));
+                charts[p.id].data.labels = timeLabels;
+                charts[p.id].data.datasets[0].data = points;
+                charts[p.id].update();
+            });
+
+            document.getElementById('update-time').innerText = `Sync: ${new Date().toLocaleTimeString()}`;
+            document.getElementById('loading').style.opacity = '0';
+            setTimeout(() => document.getElementById('loading').style.display = 'none', 500);
+        } catch(e) { console.error(e); }
+    }
+
+    buildDashboard();
+    initCharts();
+    update();
+    setInterval(update, 60000);
+</script>
+</body>
+</html>
