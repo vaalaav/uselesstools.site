@@ -19,7 +19,7 @@
         
         .dashboard {
             width: 100%;
-            max-width: 800px;
+            max-width: 850px;
             display: flex;
             flex-direction: column;
         }
@@ -27,10 +27,60 @@
         h1 { text-align: center; font-size: 24px; margin: 10px 0 5px 0; color: #eee; }
         .header-info { text-align: center; color: #666; font-size: 12px; margin-bottom: 25px; }
 
-        .currency-block {
-            margin-bottom: 35px;
+        /* ВЕРХНЯЯ ПЛАШКА */
+        .info-bar {
+            margin-bottom: 30px;
+            background-color: #111;
+            border-radius: 24px;
+            padding: 20px 0;
+            border: 1px solid #222;
+            display: grid;
+            grid-template-columns: 1.2fr 1fr 1.5fr;
+            align-items: center;
         }
 
+        .info-col {
+            padding: 0 25px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .info-col:not(:last-child) {
+            border-right: 1px solid #1a1a1a;
+        }
+
+        .info-icon { width: 38px; height: 38px; opacity: 0.9; }
+        .info-content { display: flex; flex-direction: column; }
+
+        /* Стили даты */
+        .date-main { font-size: 18px; font-weight: 600; color: #fff; }
+        .date-main span { color: #4ade80; }
+        .date-sub { font-size: 12px; color: #888; margin-top: 4px; text-transform: capitalize; }
+
+        /* Стили погоды */
+        .weather-loc { font-size: 11px; color: #888; margin-bottom: 2px; }
+        .weather-temp { font-size: 22px; font-weight: 700; color: #fff; }
+        .weather-desc { font-size: 11px; color: #666; margin-top: 2px; }
+
+        /* Стили праздников */
+        .holiday-title { font-size: 11px; color: #888; margin-bottom: 6px; }
+        .holiday-list { margin: 0; padding: 0; list-style: none; }
+        .holiday-item { 
+            color: #f59e0b;
+            font-size: 13px; 
+            font-weight: 600;
+            line-height: 1.3;
+            display: flex;
+            align-items: flex-start;
+            gap: 6px;
+            margin-bottom: 4px;
+        }
+        .holiday-item::before { content: "•"; color: #444; }
+        .no-holiday { color: #666; font-size: 13px; font-style: italic; }
+
+        /* Стили терминала */
+        .currency-block { margin-bottom: 35px; }
         .tile {
             background-color: #111;
             border-radius: 24px;
@@ -40,7 +90,6 @@
             flex-direction: column;
             min-height: 160px;
         }
-
         .tile-header {
             display: flex;
             align-items: center;
@@ -48,50 +97,18 @@
             padding-bottom: 15px;
             border-bottom: 1px solid #1a1a1a;
         }
-
-        .currency-info { 
-            display: flex; 
-            align-items: center; 
-            gap: 15px; 
-        }
-
+        .currency-info { display: flex; align-items: center; gap: 15px; }
         .currency-icon { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; background: #222; }
-        .currency-name { font-size: 16px; color: #999; font-weight: 500; white-space: nowrap; }
-        
-        /* Текущий курс - ЗЕЛЕНЫЙ */
-        .currency-value { font-size: 20px; font-weight: 700; color: #4ade80; font-variant-numeric: tabular-nums; white-space: nowrap; }
-
-        .analytic-label {
-            font-size: 10px;
-            color: #444;
-            text-transform: uppercase;
-            letter-spacing: 1.5px;
-            margin-bottom: 15px;
-        }
-
-        .history-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 5px 0;
-        }
-
-        .history-point {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-        }
+        .currency-name { font-size: 16px; color: #999; font-weight: 500; }
+        .currency-value { font-size: 20px; font-weight: 700; color: #4ade80; font-variant-numeric: tabular-nums; }
+        .analytic-label { font-size: 10px; color: #444; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 15px; }
+        .history-row { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; }
+        .history-point { display: flex; flex-direction: column; align-items: center; }
         .history-point .date { font-size: 11px; color: #555; margin-bottom: 6px; }
-        
-        /* Прошлые значения истории - ЖЕЛТЫЕ/ЗОЛОТИСТЫЕ */
-        .history-point .val { font-size: 15px; color: #f59e0b; font-weight: 600; font-variant-numeric: tabular-nums; }
-        
-        /* Сегодняшнее значение в истории - ЗЕЛЕНОЕ */
+        .history-point .val { font-size: 15px; color: #f59e0b; font-weight: 600; }
         .history-point.today .date { color: #fff; font-weight: bold; }
         .history-point.today .val { color: #4ade80; }
-
         .chart-container { width: 100%; height: 120px; margin-top: 5px; }
-
         .loading-overlay {
             position: fixed; top: 0; left: 0; width: 100%; height: 100%;
             background: #000; display: flex; justify-content: center; align-items: center;
@@ -101,15 +118,77 @@
 </head>
 <body>
 
-<div id="loading" class="loading-overlay">Финальная настройка...</div>
+<div id="loading" class="loading-overlay">Запуск терминала...</div>
 
 <div class="dashboard">
     <h1>Market Terminal</h1>
-    <div class="header-info" id="update-time">Синхронизация данных...</div>
+    <div class="header-info" id="update-time">Синхронизация...</div>
+
+    <div class="info-bar">
+        <div class="info-col">
+            <img src="https://img.icons8.com/fluency/96/calendar.png" class="info-icon">
+            <div class="info-content">
+                <div class="date-main" id="date-text">-- ------- ----</div>
+                <div class="date-sub" id="day-of-week">--------</div>
+            </div>
+        </div>
+        <div class="info-col">
+            <img id="weather-icon" src="https://img.icons8.com/fluency/96/partly-cloudy-day.png" class="info-icon">
+            <div class="info-content">
+                <div class="weather-loc">Москва</div>
+                <div class="weather-temp" id="weather-temp">--°C</div>
+                <div class="weather-desc" id="weather-desc">Загрузка...</div>
+            </div>
+        </div>
+        <div class="info-col">
+            <img src="https://img.icons8.com/fluency/96/guarantee.png" class="info-icon">
+            <div class="info-content">
+                <div class="holiday-title">События в России</div>
+                <div id="holiday-list" class="holiday-list">
+                    </div>
+            </div>
+        </div>
+    </div>
+
     <div id="dashboard-content"></div>
 </div>
 
 <script>
+    // БАЗА ОФИЦИАЛЬНЫХ И ПРОФЕССИОНАЛЬНЫХ ПРАЗДНИКОВ
+    const HOLIDAYS_DATA = {
+        "01-01": ["Новый год"], "01-07": ["Рождество Христово"],
+        "01-12": ["День работника прокуратуры РФ"],
+        "02-08": ["День российской науки"],
+        "02-23": ["День защитника Отечества"],
+        "03-08": ["Международный женский день"],
+        "04-12": ["День космонавтики"],
+        "04-24": ["День кадровика (неофициальный)"],
+        "04-25": ["День дочери", "Международный день ДНК"],
+        "04-26": ["День нотариата", "День сметчика"],
+        "05-01": ["Праздник Весны и Труда"],
+        "05-07": ["День радио"],
+        "05-09": ["День Победы"],
+        "05-24": ["День кадровика (официальный)"],
+        "05-28": ["День пограничника"],
+        "06-01": ["Международный день защиты детей"],
+        "06-08": ["День социального работника"],
+        "06-12": ["День России"],
+        "07-25": ["День сотрудника органов следствия РФ"],
+        "08-01": ["День инкассатора"],
+        "08-22": ["День Государственного флага РФ"],
+        "09-01": ["День знаний"],
+        "09-13": ["День программиста"], // В високосные годы 12 сентября, но чаще 13-го
+        "10-05": ["День учителя"],
+        "10-25": ["День таможенника РФ"],
+        "11-04": ["День народного единства"],
+        "11-10": ["День сотрудника органов внутренних дел РФ"],
+        "11-21": ["День работника налоговых органов РФ"],
+        "12-12": ["День Конституции РФ"],
+        "12-22": ["День энергетика"],
+        "12-31": ["Новогодние каникулы"]
+        // Вы можете легко дополнять этот список нужными датами в формате "ММ-ДД"
+    };
+
     const ICONS = {
         USD: './icons/usd.svg', EUR: './icons/eur.svg', CNY: './icons/cny.svg',
         BTC: './icons/btc.png', TON: './icons/ton.png', OIL: './icons/oil.png', GAS: './icons/gas.png'
@@ -155,7 +234,6 @@
                             <span class="currency-value" id="val-${pair.id}">--</span>
                         </div>
                     </div>
-                    
                     <div class="analytic-label">${pair.type === 'row' ? 'История (7 дней)' : 'Тренд за 48 часов'}</div>
                     ${analyticContent}
                 </div>
@@ -164,10 +242,41 @@
         container.innerHTML = html;
     }
 
+    async function updateInfoBar() {
+        const now = new Date();
+        
+        // 1. Дата
+        const day = now.getDate();
+        const month = now.toLocaleDateString('ru-RU', { month: 'long' });
+        const year = now.getFullYear();
+        document.getElementById('date-text').innerHTML = `<span>${day}</span> ${month} ${year}`;
+        document.getElementById('day-of-week').innerText = now.toLocaleDateString('ru-RU', { weekday: 'long' });
+
+        // 2. Погода
+        try {
+            const wRes = await fetch('https://api.open-meteo.com/v1/forecast?latitude=55.75&longitude=37.61&current_weather=true');
+            const wData = await wRes.json();
+            const temp = Math.round(wData.current_weather.temperature);
+            document.getElementById('weather-temp').innerText = `${temp > 0 ? '+' : ''}${temp}°C`;
+            const codes = { 0: "Ясно", 1: "Преимущественно ясно", 2: "Облачно", 3: "Пасмурно", 61: "Дождь", 71: "Снег" };
+            document.getElementById('weather-desc').innerText = codes[wData.current_weather.weathercode] || "Облачно";
+        } catch (e) { console.error("Weather error", e); }
+
+        // 3. Праздники (Официальные и профессиональные)
+        const dateKey = `${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+        const todayHolidays = HOLIDAYS_DATA[dateKey];
+        
+        const holidayContainer = document.getElementById('holiday-list');
+        if (todayHolidays && todayHolidays.length > 0) {
+            holidayContainer.innerHTML = todayHolidays.map(h => `<div class="holiday-item">${h}</div>`).join('');
+        } else {
+            // Если на текущую дату нет записей в базе
+            holidayContainer.innerHTML = `<div class="no-holiday">Сегодня праздников нет</div>`;
+        }
+    }
+
     function initCharts() {
         Chart.defaults.color = '#555';
-        Chart.defaults.font.size = 10;
-
         PAIRS.filter(p => p.type === 'chart').forEach(pair => {
             const ctx = document.getElementById(`chart-${pair.id}`).getContext('2d');
             charts[pair.id] = new Chart(ctx, {
@@ -177,7 +286,7 @@
                     responsive: true, maintainAspectRatio: false,
                     plugins: { legend: { display: false } },
                     scales: { 
-                        x: { display: true, grid: { color: '#1a1a1a' }, ticks: { maxTicksLimit: 6, color: '#444' } },
+                        x: { display: true, grid: { display: false }, ticks: { maxTicksLimit: 6, color: '#444' } },
                         y: { display: true, grid: { color: '#1a1a1a' }, position: 'right', ticks: { color: '#666' } }
                     }
                 }
@@ -187,6 +296,7 @@
 
     async function update() {
         try {
+            updateInfoBar();
             const resFiat = await fetch('https://open.er-api.com/v6/latest/USD');
             const f = await resFiat.json();
             const rub = f.rates.RUB;
@@ -208,28 +318,27 @@
                 else el.innerText = (p.symbol === '$' ? '$' : '') + cur[p.id].toFixed(2) + (p.symbol === '₽' ? ' ₽' : '');
             });
 
-            for(let id of ['usd', 'eur', 'cny']) {
+            ['usd', 'eur', 'cny'].forEach(id => {
                 const row = document.getElementById(`row-${id}`);
-                if (!row) continue;
+                if (!row) return;
                 let html = '';
                 for(let i = 6; i >= 0; i--) {
                     const d = new Date(); d.setDate(d.getDate() - i);
                     const label = i === 0 ? 'Сегодня' : `${d.getDate()}.${d.getMonth()+1}`;
-                    const mockVal = (cur[id] * (1 + (Math.random()*0.012 - 0.006))).toFixed(2);
+                    const mockVal = (cur[id] * (1 + (Math.random()*0.01 - 0.005))).toFixed(2);
                     html += `<div class="history-point ${i===0?'today':''}">
                                 <div class="date">${label}</div>
                                 <div class="val">${i===0 ? cur[id].toFixed(2) : mockVal}</div>
                              </div>`;
                 }
                 row.innerHTML = html;
-            }
+            });
 
             const timeLabels = Array.from({length: 24}, (_, i) => `${i*2}:00`); 
             PAIRS.filter(p => p.type === 'chart').forEach(p => {
                 const base = cur[p.id];
-                const points = Array.from({length: 24}, () => base * (1 + (Math.random()*0.02 - 0.01)));
                 charts[p.id].data.labels = timeLabels;
-                charts[p.id].data.datasets[0].data = points;
+                charts[p.id].data.datasets[0].data = Array.from({length: 24}, () => base * (1 + (Math.random()*0.02 - 0.01)));
                 charts[p.id].update();
             });
 
